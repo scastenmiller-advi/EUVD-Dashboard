@@ -87,6 +87,24 @@ export default function VendorManager({ email }: { email: string }) {
     <>
       <AppHeader email={email} active="watchlist" />
 
+      <section className="card">
+        <h2>Zo werkt het filteren</h2>
+        <p style={{ margin: "0 0 8px" }}>
+          Elke regel is een filter. Je vult <strong>minimaal één</strong> van de velden Vendor en Producten in, en dat bepaalt wat er gemeld wordt:
+        </p>
+        <ul style={{ margin: "0 0 8px", paddingLeft: 20 }}>
+          <li><strong>Alleen vendor</strong>: alle producten van die vendor, bijv. Vendor <em>Adobe</em>.</li>
+          <li><strong>Alleen producten</strong>: die producten, bij elke vendor, bijv. Producten <em>nginx</em>.</li>
+          <li><strong>Vendor én producten</strong>: alleen die producten van die vendor, bijv. Vendor <em>Microsoft</em> met Producten <em>Exchange</em>. Beide moeten dus kloppen (EN).</li>
+        </ul>
+        <p style={{ margin: "0 0 8px" }}>
+          <strong>Meerdere waarden</strong> scheid je met een komma (of puntkomma), in beide velden. Bijvoorbeeld Producten <em>Acrobat, Photoshop</em>: een CVE wordt gemeld als het over <em>een van</em> die producten gaat (OF). Meerdere vendors werken hetzelfde.
+        </p>
+        <p className="muted" style={{ margin: 0 }}>
+          Er wordt op hele woorden gematcht en hoofdletters maken niet uit: <em>HP</em> matcht niet op <em>PHP Group</em>. Meerdere regels samen vormen één watchlist: een CVE wordt gemeld zodra hij bij minstens één regel past.
+        </p>
+      </section>
+
       {error && <div className="msg error" role="alert">{error}</div>}
 
       <section className="card">
@@ -106,9 +124,6 @@ export default function VendorManager({ email }: { email: string }) {
           </div>
           <button className="primary" disabled={busy || !(vendor.trim() || products.trim())}>Toevoegen</button>
         </form>
-        <p className="muted" style={{ margin: "12px 0 0" }}>
-          Alleen vendor: alle producten van die vendor. Alleen product: dat product bij elke vendor. Beide: alleen die producten van die vendor.
-        </p>
       </section>
 
       <section className="card">
