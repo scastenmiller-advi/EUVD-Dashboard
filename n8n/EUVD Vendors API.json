@@ -1,0 +1,562 @@
+{
+  "name": "EUVD Vendors API",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## EUVD Vendors API (technologieen / watchlist)\nWebhook `POST /webhook/euvd-vendors`, beveiligd met Header Auth. Body (JSON): `{ action, id?, vendor?, products?, stackId? }`\n\nActies: **list**, **create**, **update**, **delete**. Werkt op de rijen met `type = tech` in de tabel *EUVD Dashboard*. `stackId` 0 = geen stack.\n\n- Update en delete filteren op `type = tech`, zodat andere rijen (gebruikers, codes, stacks, applicaties) nooit geraakt worden.\n- Er moet minstens een vendor of product ingevuld zijn; producten komma-gescheiden.\n- Antwoord: `{ok:true, items:[...]}` bij list, anders `{ok:true}`; bij ongeldige invoer 400.\n\nKies de Header Auth-credential op de Webhook-node.",
+        "height": 360,
+        "width": 640
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        -120
+      ],
+      "id": "d4b04aa4-b412-42c1-a9a0-926486409043",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "euvd-vendors",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "id": "6c27bc95-0c36-44ed-a9bd-3ad9d272dfeb",
+      "name": "Webhook euvd-vendors",
+      "webhookId": "5d51c2ea-0497-474f-a1ac-b1242cb4f715"
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body ?? {};\nconst clean = s => String(s ?? '').replace(/[\\u0000-\\u001f\\u007f]/g, ' ').replace(/\\s+/g, ' ').trim();\nconst action = String(b.action ?? '');\nconst vendor = clean(b.vendor);\nconst products = clean(b.products);\nconst id = Number(b.id);\nconst sid = Number(b.stackId);\nconst stackId = Number.isInteger(sid) && sid >= 0 ? sid : 0;   // 0 = no stack\n\nlet ok = ['list', 'create', 'update', 'delete'].includes(action);\nif (ok && (action === 'create' || action === 'update')) {\n  ok = Boolean(vendor || products) && vendor.length <= 200 && products.length <= 500;\n}\nif (ok && (action === 'update' || action === 'delete')) {\n  ok = Number.isInteger(id) && id >= 1;\n}\nreturn [{ json: { action: ok ? action : 'invalid', id, vendor, products, stackId } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "id": "d3b6f206-aa81-436a-a645-7b526fca84fb",
+      "name": "Validate input"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "list",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renamedOutput": true,
+              "outputKey": "list"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "create",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renamedOutput": true,
+              "outputKey": "create"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "update",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renamedOutput": true,
+              "outputKey": "update"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "delete",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renamedOutput": true,
+              "outputKey": "delete"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        300
+      ],
+      "id": "cddbc399-ea0f-41b7-be90-f3b1ec276194",
+      "name": "Action"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: \"bad_request\" }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        900,
+        760
+      ],
+      "id": "fc0f4c79-3d2f-4f85-8b36-3e56b0dff52b",
+      "name": "Respond bad request"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "returnAll": true,
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "type",
+              "condition": "eq",
+              "keyValue": "tech"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        100
+      ],
+      "id": "f22f103e-abdd-48f7-947b-611349d52db6",
+      "name": "Get vendors",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all()\n  .map(i => i.json)\n  .filter(r => r.id && (r.vendor || r.products))\n  .map(r => ({ id: Number(r.id), vendor: r.vendor ?? '', products: r.products ?? '', stackId: Number(r.stackId) || 0 }))\n  .sort((a, b) => a.vendor.toLowerCase().localeCompare(b.vendor.toLowerCase())\n               || a.products.toLowerCase().localeCompare(b.products.toLowerCase()));\nreturn [{ json: { ok: true, items } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        100
+      ],
+      "id": "761b2162-f5ad-41a1-a7db-806b8649b3a7",
+      "name": "Format list"
+    },
+    {
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1140,
+        100
+      ],
+      "id": "0e1cd943-2fdb-486e-b662-a1ae8066711d",
+      "name": "Respond list"
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "type": "tech",
+            "vendor": "={{ $json.vendor }}",
+            "products": "={{ $json.products }}",
+            "stackId": "={{ $json.stackId }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "type",
+              "displayName": "type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "vendor",
+              "displayName": "vendor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "products",
+              "displayName": "products",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "stackId",
+              "displayName": "stackId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        280
+      ],
+      "id": "b1e04c41-93f0-491c-9440-3a78f2441bf6",
+      "name": "Create vendor",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "type",
+              "condition": "eq",
+              "keyValue": "tech"
+            },
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "vendor": "={{ $json.vendor }}",
+            "products": "={{ $json.products }}",
+            "stackId": "={{ $json.stackId }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "vendor",
+              "displayName": "vendor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "products",
+              "displayName": "products",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "stackId",
+              "displayName": "stackId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        440
+      ],
+      "id": "f557a1b5-7f14-4e55-9d70-005b5319519e",
+      "name": "Update vendor",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "type",
+              "condition": "eq",
+              "keyValue": "tech"
+            },
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        600
+      ],
+      "id": "2524955f-3c9b-4d0e-911e-1568496ee21e",
+      "name": "Delete vendor",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1140,
+        440
+      ],
+      "id": "46a9678e-b812-4be3-83e1-78dac34ae553",
+      "name": "Respond ok"
+    }
+  ],
+  "connections": {
+    "Webhook euvd-vendors": {
+      "main": [
+        [
+          {
+            "node": "Validate input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate input": {
+      "main": [
+        [
+          {
+            "node": "Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Action": {
+      "main": [
+        [
+          {
+            "node": "Get vendors",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create vendor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update vendor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Delete vendor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond bad request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get vendors": {
+      "main": [
+        [
+          {
+            "node": "Format list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format list": {
+      "main": [
+        [
+          {
+            "node": "Respond list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create vendor": {
+      "main": [
+        [
+          {
+            "node": "Respond ok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update vendor": {
+      "main": [
+        [
+          {
+            "node": "Respond ok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete vendor": {
+      "main": [
+        [
+          {
+            "node": "Respond ok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

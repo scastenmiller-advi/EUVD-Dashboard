@@ -1,0 +1,1110 @@
+{
+  "name": "EUVD Board API",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## EUVD Board API\nWebhook `POST /webhook/euvd-board`, beveiligd met Header Auth. Body (JSON): `{ action, ... }`\n\nActies: **list**, **stack-create/update/delete**, **app-create/update/delete**. Werkt op de tabel *EUVD Dashboard*: rijen met `type = stack` en `type = app`.\n\n- `app`: `name`, `description`, `owner`, `status` (productie / ontwikkeling / uitgefaseerd), `stackId` (number)\n- Update en delete filteren altijd ook op `type`, zodat andere rijen nooit geraakt worden.\n- Een stack met applicaties of technologieen (`type = tech`) kan niet worden verwijderd: antwoord `{ok:false,error:\"in_use\"}`.\n\nKies de Header Auth-credential op de Webhook-node.",
+        "height": 360,
+        "width": 640
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        -140
+      ],
+      "id": "4e572a29-a3ea-4414-ae09-0c812b235ecc",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "euvd-board",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "id": "38c8f687-06ad-4384-818f-fce10b39dacf",
+      "name": "Webhook euvd-board",
+      "webhookId": "e2ba2419-8e08-4d2b-8a7c-cee781cd3143"
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body ?? {};\nconst clean = s => String(s ?? '').replace(/[\\u0000-\\u001f\\u007f]/g, ' ').replace(/\\s+/g, ' ').trim();\nconst action = String(b.action ?? '');\nconst id = Number(b.id);\nconst name = clean(b.name), description = clean(b.description), owner = clean(b.owner);\nconst status = String(b.status ?? '');\nconst stackId = Number(b.stackId);\nconst STATUSES = ['productie', 'ontwikkeling', 'uitgefaseerd'];\nconst ACTIONS = ['list', 'stack-create', 'stack-update', 'stack-delete', 'app-create', 'app-update', 'app-delete'];\n\nlet ok = ACTIONS.includes(action);\nif (ok && /^(stack|app)-(create|update)$/.test(action)) {\n  ok = name.length >= 1 && name.length <= 100 && description.length <= 500;\n}\nif (ok && /^app-(create|update)$/.test(action)) {\n  ok = owner.length <= 100 && STATUSES.includes(status) && Number.isInteger(stackId) && stackId >= 1;\n}\nif (ok && /-(update|delete)$/.test(action)) {\n  ok = Number.isInteger(id) && id >= 1;\n}\nreturn [{ json: { action: ok ? action : 'invalid', id, name, description, owner, status, stackId } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "id": "104a90c9-28ca-4c18-aaad-bac6a43cc61f",
+      "name": "Validate input"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "list",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renamedOutput": true,
+              "outputKey": "list"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "stack-create",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renamedOutput": true,
+              "outputKey": "stack-create"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "stack-update",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renamedOutput": true,
+              "outputKey": "stack-update"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "stack-delete",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renamedOutput": true,
+              "outputKey": "stack-delete"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "app-create",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renamedOutput": true,
+              "outputKey": "app-create"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "app-update",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renamedOutput": true,
+              "outputKey": "app-update"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "app-delete",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renamedOutput": true,
+              "outputKey": "app-delete"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        300
+      ],
+      "id": "b0e6df1f-86b2-42c5-9da8-328640bcf104",
+      "name": "Action"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: \"bad_request\" }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        900,
+        1100
+      ],
+      "id": "d4cacd74-49a2-4f75-986f-dee92c314b27",
+      "name": "Respond bad request"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1500,
+        500
+      ],
+      "id": "963576c8-1d92-4ee9-8886-6289f44d6374",
+      "name": "Respond ok"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "returnAll": true,
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "type",
+              "condition": "eq",
+              "keyValue": "stack"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        0
+      ],
+      "id": "48addca7-7049-4787-b652-3dd18faae2e7",
+      "name": "Get stacks",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "returnAll": true,
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "type",
+              "condition": "eq",
+              "keyValue": "app"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        920,
+        0
+      ],
+      "id": "f54185c3-dff3-4f52-a77a-a49887f50476",
+      "name": "Get applications",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const by = (a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase());\nconst stacks = $('Get stacks').all().map(i => i.json).filter(r => r.id)\n  .map(r => ({ id: Number(r.id), name: r.name ?? '', description: r.description ?? '' })).sort(by);\nconst applications = $input.all().map(i => i.json).filter(r => r.id)\n  .map(r => ({ id: Number(r.id), name: r.name ?? '', description: r.description ?? '', owner: r.owner ?? '',\n               status: r.status ?? 'productie', stackId: Number(r.stackId) || 0 })).sort(by);\nreturn [{ json: { ok: true, stacks, applications } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        0
+      ],
+      "id": "caec0980-7ae0-4dc1-aeb8-4037014651a3",
+      "name": "Format board"
+    },
+    {
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1360,
+        0
+      ],
+      "id": "34b18c1f-49c8-4937-a153-8a518b430a84",
+      "name": "Respond list"
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "type": "stack",
+            "name": "={{ $json.name }}",
+            "description": "={{ $json.description }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "type",
+              "displayName": "type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        160
+      ],
+      "id": "c3da45c2-030d-4b83-89f6-e701be783f1a",
+      "name": "Create stack",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "type",
+              "condition": "eq",
+              "keyValue": "stack"
+            },
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $json.name }}",
+            "description": "={{ $json.description }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        300
+      ],
+      "id": "eb2a1eed-a0bd-40cd-bef9-7a884b88b262",
+      "name": "Update stack",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "returnAll": true,
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "type",
+              "condition": "eq",
+              "keyValue": "app"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        460
+      ],
+      "id": "853628c3-88c9-4aaa-8d37-832675ca8270",
+      "name": "Get applications (check)",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "returnAll": true,
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "type",
+              "condition": "eq",
+              "keyValue": "tech"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        920,
+        460
+      ],
+      "id": "37dbd214-8205-47a2-9437-9674f89aed52",
+      "name": "Get technologies (check)",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const { id } = $('Validate input').first().json;\nconst apps = $('Get applications (check)').all().filter(i => i.json.id && Number(i.json.stackId) === id).length;\nconst techs = $input.all().filter(i => i.json.id && Number(i.json.stackId) === id).length;\nreturn [{ json: { inUse: apps + techs > 0, apps, techs } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        460
+      ],
+      "id": "a93f9371-aa47-439d-a98b-efe9aa5061a4",
+      "name": "Check in use"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.inUse }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1360,
+        460
+      ],
+      "id": "c2820269-5b32-468a-bd15-2083b7c9f0fd",
+      "name": "In use?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: \"in_use\", apps: $json.apps, techs: $json.techs }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1580,
+        400
+      ],
+      "id": "10503053-ee20-4e26-8ad2-0971d7bc7b8e",
+      "name": "Respond in use"
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "type",
+              "condition": "eq",
+              "keyValue": "stack"
+            },
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $('Validate input').first().json.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1580,
+        540
+      ],
+      "id": "be64651b-2011-4829-a84d-0cbdba9e5028",
+      "name": "Delete stack",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "type": "app",
+            "name": "={{ $json.name }}",
+            "description": "={{ $json.description }}",
+            "owner": "={{ $json.owner }}",
+            "status": "={{ $json.status }}",
+            "stackId": "={{ $json.stackId }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "type",
+              "displayName": "type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "owner",
+              "displayName": "owner",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "stackId",
+              "displayName": "stackId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        700
+      ],
+      "id": "cc16f2a7-9709-4250-8a94-56924038de61",
+      "name": "Create application",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "type",
+              "condition": "eq",
+              "keyValue": "app"
+            },
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $json.name }}",
+            "description": "={{ $json.description }}",
+            "owner": "={{ $json.owner }}",
+            "status": "={{ $json.status }}",
+            "stackId": "={{ $json.stackId }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "owner",
+              "displayName": "owner",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "stackId",
+              "displayName": "stackId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        840
+      ],
+      "id": "fd7ccf1d-795b-4c9d-9265-13c1f95b7cf4",
+      "name": "Update application",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "type",
+              "condition": "eq",
+              "keyValue": "app"
+            },
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.id }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        980
+      ],
+      "id": "d127119d-c2be-4997-9107-5a6930d14763",
+      "name": "Delete application",
+      "alwaysOutputData": true
+    }
+  ],
+  "connections": {
+    "Webhook euvd-board": {
+      "main": [
+        [
+          {
+            "node": "Validate input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate input": {
+      "main": [
+        [
+          {
+            "node": "Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Action": {
+      "main": [
+        [
+          {
+            "node": "Get stacks",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create stack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update stack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get applications (check)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create application",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Update application",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Delete application",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond bad request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get stacks": {
+      "main": [
+        [
+          {
+            "node": "Get applications",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get applications": {
+      "main": [
+        [
+          {
+            "node": "Format board",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format board": {
+      "main": [
+        [
+          {
+            "node": "Respond list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create stack": {
+      "main": [
+        [
+          {
+            "node": "Respond ok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update stack": {
+      "main": [
+        [
+          {
+            "node": "Respond ok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get applications (check)": {
+      "main": [
+        [
+          {
+            "node": "Get technologies (check)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get technologies (check)": {
+      "main": [
+        [
+          {
+            "node": "Check in use",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check in use": {
+      "main": [
+        [
+          {
+            "node": "In use?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "In use?": {
+      "main": [
+        [
+          {
+            "node": "Respond in use",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Delete stack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete stack": {
+      "main": [
+        [
+          {
+            "node": "Respond ok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create application": {
+      "main": [
+        [
+          {
+            "node": "Respond ok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update application": {
+      "main": [
+        [
+          {
+            "node": "Respond ok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete application": {
+      "main": [
+        [
+          {
+            "node": "Respond ok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

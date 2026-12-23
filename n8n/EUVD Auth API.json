@@ -1,0 +1,836 @@
+{
+  "name": "EUVD Auth API",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## EUVD Auth API\nWebhook `POST /webhook/euvd-auth`, beveiligd met Header Auth. Body (JSON): `{ action, email, code? }`\n\n**request** - controleert of het adres bestaat als rij met `type = user`, maakt een 6-cijferige code, slaat alleen de SHA-256 hash op (`type = code`; 10 min geldig, max. 1 aanvraag per minuut per adres) en mailt de code. Antwoordt altijd `{ok:true}`, ook voor onbekende adressen.\n\n**verify** - controleert de code (max. 5 pogingen). Bij succes, verlopen of te veel pogingen wordt de code verwijderd. Antwoord: `{ok:true|false}`.\n\nAlle Data Table-nodes gebruiken de tabel *EUVD Dashboard* en filteren op `type`. Kies de Header Auth-credential op de Webhook-node en je mail-credential in `Send code by email`.",
+        "height": 420,
+        "width": 640
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        -120
+      ],
+      "id": "e93fe388-c21d-462b-a934-44a7cb3a5110",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "euvd-auth",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "id": "91fe014f-19da-4444-a242-4ed95a7a9cc1",
+      "name": "Webhook euvd-auth",
+      "webhookId": "cc8c8227-340f-49bf-956e-bc11331353be"
+    },
+    {
+      "parameters": {
+        "jsCode": "const b = $input.first().json.body ?? {};\nconst email = String(b.email ?? '').trim().toLowerCase();\nconst code = String(b.code ?? '').trim();\nlet action = String(b.action ?? '');\nconst emailOk = email.length <= 254 && /^[\\x21-\\x7e]+@[\\x21-\\x7e]+\\.[\\x21-\\x7e]+$/.test(email);\nif (!emailOk) action = 'invalid';\nif (action === 'verify' && !/^\\d{6}$/.test(code)) action = 'invalid';\nif (!['request', 'verify'].includes(action)) action = 'invalid';\nreturn [{ json: { action, email, code } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "id": "9f1c0830-5600-4afb-b0b7-33ad6e46a2ce",
+      "name": "Parse request"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "request",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renamedOutput": true,
+              "outputKey": "request"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "verify",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renamedOutput": true,
+              "outputKey": "verify"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        300
+      ],
+      "id": "8e6e28cc-9f22-4ca6-9594-2a07d410ee2f",
+      "name": "Action"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: \"bad_request\" }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        600
+      ],
+      "id": "6981a7ff-f876-4d4f-9351-c7f30a3340a7",
+      "name": "Respond bad request"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "returnAll": true,
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "type",
+              "condition": "eq",
+              "keyValue": "user"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        100
+      ],
+      "id": "221db81c-05a7-4220-8d7d-38e2f4328487",
+      "name": "Get allowed users",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "type",
+              "condition": "eq",
+              "keyValue": "code"
+            },
+            {
+              "keyName": "email",
+              "condition": "eq",
+              "keyValue": "={{ $('Parse request').first().json.email }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        920,
+        100
+      ],
+      "id": "71130d5e-2f1e-4b41-8765-f1d0402c8975",
+      "name": "Get codes (request)",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Pure JS SHA-256 (no require() needed in the Code node sandbox)\nfunction sha256(str) {\n  const rotr = (n, x) => (x >>> n) | (x << (32 - n));\n  const primes = [];\n  for (let c = 2; primes.length < 64; c++) if (primes.every(p => c % p)) primes.push(c);\n  const frac = x => ((x - Math.floor(x)) * 4294967296) | 0;\n  const H = primes.slice(0, 8).map(p => frac(Math.sqrt(p)));\n  const K = primes.map(p => frac(Math.cbrt(p)));\n  const bytes = [];\n  for (let i = 0; i < str.length; i++) bytes.push(str.charCodeAt(i) & 255);\n  const len = bytes.length;\n  bytes.push(0x80);\n  while (bytes.length % 64 !== 56) bytes.push(0);\n  const bits = len * 8;\n  for (let i = 7; i >= 0; i--) bytes.push(i >= 4 ? 0 : (bits >>> (i * 8)) & 255);\n  for (let off = 0; off < bytes.length; off += 64) {\n    const w = new Array(64);\n    for (let i = 0; i < 16; i++) w[i] = (bytes[off+4*i] << 24) | (bytes[off+4*i+1] << 16) | (bytes[off+4*i+2] << 8) | bytes[off+4*i+3];\n    for (let i = 16; i < 64; i++) {\n      const s0 = rotr(7, w[i-15]) ^ rotr(18, w[i-15]) ^ (w[i-15] >>> 3);\n      const s1 = rotr(17, w[i-2]) ^ rotr(19, w[i-2]) ^ (w[i-2] >>> 10);\n      w[i] = (w[i-16] + s0 + w[i-7] + s1) | 0;\n    }\n    let [a, b, c, d, e, f, g, h] = H;\n    for (let i = 0; i < 64; i++) {\n      const S1 = rotr(6, e) ^ rotr(11, e) ^ rotr(25, e);\n      const ch = (e & f) ^ (~e & g);\n      const t1 = (h + S1 + ch + K[i] + w[i]) | 0;\n      const S0 = rotr(2, a) ^ rotr(13, a) ^ rotr(22, a);\n      const maj = (a & b) ^ (a & c) ^ (b & c);\n      const t2 = (S0 + maj) | 0;\n      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;\n    }\n    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;\n    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;\n  }\n  return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');\n}\n\nconst { email } = $('Parse request').first().json;\nconst allowed = $('Get allowed users').all()\n  .some(i => String(i.json.email ?? '').trim().toLowerCase() === email);\nconst now = Date.now();\nconst recent = $('Get codes (request)').all()\n  .some(i => i.json.id && now - Number(i.json.issuedAt ?? 0) < 60 * 1000);\n\n// Unknown address or too frequent: do nothing (the response stays neutral)\nif (!allowed || recent) return [{ json: { send: false } }];\n\n// Random 6-digit code. Prefer a secure source, fall back to Math.random if the sandbox has none.\nfunction randomCode() {\n  try {\n    if (globalThis.crypto && globalThis.crypto.getRandomValues) {\n      const b = new Uint32Array(1); globalThis.crypto.getRandomValues(b); return b[0] % 1000000;\n    }\n  } catch (e) { /* try next */ }\n  try { return require('crypto').randomInt(0, 1000000); } catch (e) { /* try next */ }\n  return Math.floor(Math.random() * 1000000);\n}\nconst code = String(randomCode()).padStart(6, '0');\n\nreturn [{ json: { send: true, email, code, codeHash: sha256(email + ':' + code),\n                  issuedAt: now, expiresAt: now + 10 * 60 * 1000 } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        100
+      ],
+      "id": "67f12d61-4451-45ae-9095-ab87d23c7a23",
+      "name": "Prepare code"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.send }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1360,
+        100
+      ],
+      "id": "8a50cbf3-0fce-4cd3-8dbf-2d5df8e5dbc3",
+      "name": "Send?"
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "type",
+              "condition": "eq",
+              "keyValue": "code"
+            },
+            {
+              "keyName": "email",
+              "condition": "eq",
+              "keyValue": "={{ $('Prepare code').first().json.email }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1580,
+        0
+      ],
+      "id": "ad330d35-75be-493f-827e-bc623b3ca78a",
+      "name": "Delete old codes",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "type": "code",
+            "email": "={{ $('Prepare code').first().json.email }}",
+            "codeHash": "={{ $('Prepare code').first().json.codeHash }}",
+            "expiresAt": "={{ $('Prepare code').first().json.expiresAt }}",
+            "issuedAt": "={{ $('Prepare code').first().json.issuedAt }}",
+            "attempts": 0
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "type",
+              "displayName": "type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "codeHash",
+              "displayName": "codeHash",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "expiresAt",
+              "displayName": "expiresAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "issuedAt",
+              "displayName": "issuedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "attempts",
+              "displayName": "attempts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1800,
+        0
+      ],
+      "id": "f03dd8cf-9b28-43bf-b9ae-9f4512a07e31",
+      "name": "Store code hash"
+    },
+    {
+      "parameters": {
+        "fromEmail": "noreply@advitronics.nl",
+        "toEmail": "={{ $('Prepare code').first().json.email }}",
+        "subject": "Je inlogcode voor EUVD Watchlist",
+        "emailFormat": "text",
+        "text": "=Je inlogcode is: {{ $('Prepare code').first().json.code }}\n\nDe code is 10 minuten geldig en kan één keer gebruikt worden.\nHeb je deze code niet aangevraagd? Dan kun je deze mail negeren.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2020,
+        0
+      ],
+      "id": "1da1ccab-2109-404c-848a-750cef20d0f6",
+      "name": "Send code by email"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2240,
+        100
+      ],
+      "id": "5c135fc0-9b79-462d-8b72-ac581932bfca",
+      "name": "Respond request"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "type",
+              "condition": "eq",
+              "keyValue": "code"
+            },
+            {
+              "keyName": "email",
+              "condition": "eq",
+              "keyValue": "={{ $('Parse request').first().json.email }}"
+            }
+          ]
+        },
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        700,
+        400
+      ],
+      "id": "30502bc4-c6a3-4853-9e96-299a333e39f9",
+      "name": "Get codes (verify)",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Pure JS SHA-256 (no require() needed in the Code node sandbox)\nfunction sha256(str) {\n  const rotr = (n, x) => (x >>> n) | (x << (32 - n));\n  const primes = [];\n  for (let c = 2; primes.length < 64; c++) if (primes.every(p => c % p)) primes.push(c);\n  const frac = x => ((x - Math.floor(x)) * 4294967296) | 0;\n  const H = primes.slice(0, 8).map(p => frac(Math.sqrt(p)));\n  const K = primes.map(p => frac(Math.cbrt(p)));\n  const bytes = [];\n  for (let i = 0; i < str.length; i++) bytes.push(str.charCodeAt(i) & 255);\n  const len = bytes.length;\n  bytes.push(0x80);\n  while (bytes.length % 64 !== 56) bytes.push(0);\n  const bits = len * 8;\n  for (let i = 7; i >= 0; i--) bytes.push(i >= 4 ? 0 : (bits >>> (i * 8)) & 255);\n  for (let off = 0; off < bytes.length; off += 64) {\n    const w = new Array(64);\n    for (let i = 0; i < 16; i++) w[i] = (bytes[off+4*i] << 24) | (bytes[off+4*i+1] << 16) | (bytes[off+4*i+2] << 8) | bytes[off+4*i+3];\n    for (let i = 16; i < 64; i++) {\n      const s0 = rotr(7, w[i-15]) ^ rotr(18, w[i-15]) ^ (w[i-15] >>> 3);\n      const s1 = rotr(17, w[i-2]) ^ rotr(19, w[i-2]) ^ (w[i-2] >>> 10);\n      w[i] = (w[i-16] + s0 + w[i-7] + s1) | 0;\n    }\n    let [a, b, c, d, e, f, g, h] = H;\n    for (let i = 0; i < 64; i++) {\n      const S1 = rotr(6, e) ^ rotr(11, e) ^ rotr(25, e);\n      const ch = (e & f) ^ (~e & g);\n      const t1 = (h + S1 + ch + K[i] + w[i]) | 0;\n      const S0 = rotr(2, a) ^ rotr(13, a) ^ rotr(22, a);\n      const maj = (a & b) ^ (a & c) ^ (b & c);\n      const t2 = (S0 + maj) | 0;\n      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;\n    }\n    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;\n    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;\n  }\n  return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');\n}\n\nconst { email, code } = $('Parse request').first().json;\nconst rows = $input.all().map(i => i.json).filter(r => r.id)\n  .sort((a, b) => Number(b.issuedAt ?? 0) - Number(a.issuedAt ?? 0));\nconst row = rows[0];\nconst MAX_ATTEMPTS = 5;\n\nif (!row) return [{ json: { ok: false, mutation: 'none' } }];\n\nconst attempts = Number(row.attempts ?? 0);\nif (Date.now() > Number(row.expiresAt ?? 0) || attempts >= MAX_ATTEMPTS) {\n  return [{ json: { ok: false, mutation: 'delete' } }];\n}\nif (sha256(email + ':' + code) === String(row.codeHash)) {\n  return [{ json: { ok: true, mutation: 'delete' } }];   // single use\n}\nreturn [{ json: { ok: false, mutation: 'increment', rowId: row.id, attempts: attempts + 1 } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        920,
+        400
+      ],
+      "id": "2983e17f-5e94-47fd-a0dd-dea8e1984fc6",
+      "name": "Check code"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.mutation }}",
+                    "rightValue": "delete",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renamedOutput": true,
+              "outputKey": "delete"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.mutation }}",
+                    "rightValue": "increment",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renamedOutput": true,
+              "outputKey": "increment"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1140,
+        400
+      ],
+      "id": "6dd49382-5f03-4695-b1c6-b5abfef03abe",
+      "name": "Mutation"
+    },
+    {
+      "parameters": {
+        "operation": "deleteRows",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "type",
+              "condition": "eq",
+              "keyValue": "code"
+            },
+            {
+              "keyName": "email",
+              "condition": "eq",
+              "keyValue": "={{ $('Parse request').first().json.email }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1380,
+        340
+      ],
+      "id": "244d8347-997d-4713-9de7-e9a1067f7987",
+      "name": "Delete code",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "type",
+              "condition": "eq",
+              "keyValue": "code"
+            },
+            {
+              "keyName": "id",
+              "condition": "eq",
+              "keyValue": "={{ $json.rowId }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "attempts": "={{ $json.attempts }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "attempts",
+              "displayName": "attempts",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1380,
+        480
+      ],
+      "id": "fa53ced5-7f59-45be-b38d-f13153a39e0f",
+      "name": "Increment attempts",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: $(\"Check code\").first().json.ok }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1620,
+        400
+      ],
+      "id": "6306f496-4afd-4c2b-803a-83d30501c174",
+      "name": "Respond verify"
+    }
+  ],
+  "connections": {
+    "Webhook euvd-auth": {
+      "main": [
+        [
+          {
+            "node": "Parse request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse request": {
+      "main": [
+        [
+          {
+            "node": "Action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Action": {
+      "main": [
+        [
+          {
+            "node": "Get allowed users",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get codes (verify)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond bad request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get allowed users": {
+      "main": [
+        [
+          {
+            "node": "Get codes (request)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get codes (request)": {
+      "main": [
+        [
+          {
+            "node": "Prepare code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare code": {
+      "main": [
+        [
+          {
+            "node": "Send?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send?": {
+      "main": [
+        [
+          {
+            "node": "Delete old codes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete old codes": {
+      "main": [
+        [
+          {
+            "node": "Store code hash",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store code hash": {
+      "main": [
+        [
+          {
+            "node": "Send code by email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send code by email": {
+      "main": [
+        [
+          {
+            "node": "Respond request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get codes (verify)": {
+      "main": [
+        [
+          {
+            "node": "Check code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check code": {
+      "main": [
+        [
+          {
+            "node": "Mutation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mutation": {
+      "main": [
+        [
+          {
+            "node": "Delete code",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Increment attempts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond verify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete code": {
+      "main": [
+        [
+          {
+            "node": "Respond verify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Increment attempts": {
+      "main": [
+        [
+          {
+            "node": "Respond verify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

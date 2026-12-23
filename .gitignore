@@ -1,0 +1,17 @@
+# secrets / local state
+.env
+.env.*
+!.env.example
+node_modules
+.next
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+
+# bevat Teams-webhook met sig (origineel workflow-export)
+dashboard/EUVD CVE Interne IT (1).json
+
+# lokaal script met webhook-config, logs en state
+scripts/config.json
+scripts/logs/
+scripts/state.json

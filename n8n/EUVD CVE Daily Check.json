@@ -1,0 +1,449 @@
+{
+  "name": "EUVD CVE Daily Check",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        200
+      ],
+      "id": "5b646813-7c0c-4c3d-84d1-c65a07b51506",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "returnAll": true,
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "type",
+              "condition": "eq",
+              "keyValue": "tech"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        200
+      ],
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "name": "Get technologies",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "returnAll": true,
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "type",
+              "condition": "eq",
+              "keyValue": "setting"
+            },
+            {
+              "keyName": "name",
+              "condition": "eq",
+              "keyValue": "lastRun"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        200
+      ],
+      "id": "a1000000-0000-4000-8000-000000000002",
+      "name": "Get last run",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0358a21a-2d8d-4bef-a2bf-72623040b7fb",
+              "name": "minScore",
+              "value": "=7",
+              "type": "number"
+            },
+            {
+              "id": "5b0ef2d9-8402-4ede-b3ef-78ff2a6b84f9",
+              "name": "maxScore",
+              "value": "=10",
+              "type": "number"
+            },
+            {
+              "id": "18d5b582-483f-4f48-8860-f9159aaa7b60",
+              "name": "lookbackHours",
+              "value": "=24",
+              "type": "number"
+            },
+            {
+              "id": "23f1da14-46b4-4709-af2c-a66f3d5507c2",
+              "name": "postWhenEmpty",
+              "value": "=true",
+              "type": "boolean"
+            },
+            {
+              "id": "187cc2d1-32a7-4465-aa2a-b34178feea95",
+              "name": "nowUtc",
+              "value": "={{ $now.toUTC().toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "c870934c-7e18-4b7e-82b2-e9b0fcf4d765",
+              "name": "sinceUtc",
+              "value": "={{ ($('Get last run').first().json.description || $now.minus({hours:24}).toUTC().toISO()) }}",
+              "type": "string"
+            },
+            {
+              "id": "fe4903a3-8e1d-4b02-9719-d63da2f5bcc6",
+              "name": "toDate",
+              "value": "={{ $now.toUTC().toISODate() }}",
+              "type": "string"
+            },
+            {
+              "id": "7acc85aa-1a85-4865-811c-df65ca49cfbb",
+              "name": "fromDate",
+              "value": "={{ new Date(($('Get last run').first().json.description || $now.minus({hours:24}).toUTC().toISO())).toISOString().slice(0,10) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        660,
+        200
+      ],
+      "id": "4569969b-bf74-43bf-9663-420a4fce9db2",
+      "name": "Set Fields",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "url": "https://euvdservices.enisa.europa.eu/api/search",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fromScore",
+              "value": "={{ $json.minScore }}"
+            },
+            {
+              "name": "toScore",
+              "value": "={{ $json.maxScore }}"
+            },
+            {
+              "name": "fromDate",
+              "value": "={{ $json.fromDate }}"
+            },
+            {
+              "name": "toDate",
+              "value": "={{ $json.toDate }}"
+            },
+            {
+              "name": "page",
+              "value": "0"
+            },
+            {
+              "name": "size",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "page",
+                    "value": "={{ $pageCount }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $response.body.items.length < 100 }}",
+              "limitPagesFetched": true,
+              "maxRequests": 20
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        200
+      ],
+      "id": "2418d1e2-10d3-48b8-8e80-a0a4822d859e",
+      "name": "Get EUVD CVEs"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "items",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        200
+      ],
+      "id": "3e4fa3d3-f98b-472f-87f6-009a6adb1948",
+      "name": "Split Out",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const norm = s => String(s ?? '').trim().toLowerCase();\n\n// Split a comma (or semicolon) separated string into separate, trimmed values\nconst splitList = s => String(s ?? '')\n  .split(/[,;]/)\n  .map(x => x.trim())\n  .filter(Boolean);\n\n// Whole-word match, so \"hp\" does not match \"php group\"\nconst esc = s => s.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\nconst wordRegex = term => new RegExp(`(^|[^a-z0-9])${esc(term)}([^a-z0-9]|$)`);\n\n// Watchlist rules from the data table. One rule per (vendor, product) combination:\n//   vendor only            -> every product of that vendor\n//   products only          -> that product, whatever the vendor\n//   vendor + products      -> only those products of that vendor\n// Both \"vendor\" and \"products\" may hold several values separated by commas.\nconst rules = [];\nfor (const item of $('Get technologies').all()) {\n  const vendors  = splitList(item.json.vendor).map(norm);\n  const products = splitList(item.json.products).map(norm);\n  if (vendors.length === 0 && products.length === 0) continue; // empty row when there are no technologies\n\n  for (const vendor of (vendors.length ? vendors : [''])) {\n    for (const product of (products.length ? products : [''])) {\n      rules.push({\n        vendor,\n        product,\n        vendorRe:  vendor  ? wordRegex(vendor)  : null,\n        productRe: product ? wordRegex(product) : null,\n      });\n    }\n  }\n}\n\nconst cfg = $('Set Fields').first().json;\nconst noRules = rules.length === 0;\n\nconst rows = [];\nfor (const item of $input.all()) {\n  const c = item.json;\n  if (!c.id) continue; // skips the empty item when nothing came back\n\n  // vendor/product pairs of this CVE; comma separated names become separate pairs\n  const pairs = [];\n  for (const p of (c.enisaIdProduct ?? [])) {\n    const vendors  = splitList(p.product?.vendor?.name);\n    const products = splitList(p.product?.name);\n    if (vendors.length === 0 && products.length === 0) continue;\n    for (const vendor of (vendors.length ? vendors : [''])) {\n      for (const product of (products.length ? products : [''])) {\n        pairs.push({ vendor, product });\n      }\n    }\n  }\n\n  // keep only the pairs that match at least one rule\n  const hits = [];\n  for (const p of pairs) {\n    const v = norm(p.vendor);\n    const pr = norm(p.product);\n    const matching = rules.filter(r =>\n      (!r.vendorRe  || r.vendorRe.test(v)) &&\n      (!r.productRe || r.productRe.test(pr))\n    );\n    if (matching.length > 0) hits.push({ ...p, showProduct: matching.some(r => r.product) });\n  }\n\n  if (hits.length === 0) continue;\n\n  const vendor = [...new Set(hits.map(h => h.vendor).filter(Boolean))].join(', ') || 'Unknown';\n  // only list products when they were part of the match (vendor + products / products only)\n  const products = [...new Set(hits.filter(h => h.showProduct).map(h => h.product).filter(Boolean))].join(', ');\n\n  rows.push({\n    id: c.id,\n    score: c.baseScore,\n    vendor,\n    products,\n    url: `https://euvd.enisa.europa.eu/vulnerability/${c.id}`,\n  });\n}\n\n// Nothing found\nif (rows.length === 0 && !cfg.postWhenEmpty) return [];\n\nconst label = r => r.vendor + (r.products ? ` (${r.products})` : '');\n\nconst text = rows.length\n  ? rows.map(r => `[${r.id}] score ${r.score} - ${label(r)} - ${r.url}`).join('\\n')\n  : (noRules ? 'No technologies on the watchlist.' : 'No new CVEs found.');\n\nconst html = rows.length\n  ? '<ul>' + rows.map(r =>\n      `<li>[${r.id}] score ${r.score} - ${label(r)} - <a href=\"${r.url}\">${r.url}</a></li>`\n    ).join('') + '</ul>'\n  : '<p>' + (noRules ? 'No technologies on the watchlist.' : 'No new CVEs found.') + '</p>';\n\nreturn [{ json: { count: rows.length, text, html, rows, noRules } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        200
+      ],
+      "id": "400d93de-6e39-4fae-ad49-e92fad0bfff6",
+      "name": "Filter vendors",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "REPLACE_WITH_TEAMS_WORKFLOW_URL",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  type: \"message\",\n  attachments: [{\n    contentType: \"application/vnd.microsoft.card.adaptive\",\n    contentUrl: null,\n    content: {\n      \"$schema\": \"http://adaptivecards.io/schemas/adaptive-card.json\",\n      type: \"AdaptiveCard\",\n      version: \"1.4\",\n      body: [\n        {\n          type: \"TextBlock\",\n          text: \"Nieuwe EUVD-kwetsbaarheden (\" + $json.count + \")\",\n          weight: \"Bolder\",\n          size: \"Medium\",\n          wrap: true\n        },\n        {\n          type: \"TextBlock\",\n          wrap: true,\n          text: $json.rows.length\n            ? $json.rows.map(r => \"- [\" + r.id + \"](\" + r.url + \") score \" + r.score + \" - \" + r.vendor + (r.products ? \" (\" + r.products + \")\" : \"\")).join(\"\\r\")\n            : ($json.noRules ? \"Geen technologieën op de watchlist.\" : \"Geen nieuwe CVE's gevonden.\")\n        }\n      ]\n    }\n  }]\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1540,
+        200
+      ],
+      "id": "e6ab832e-2fd4-465a-b20b-f771f61511f6",
+      "name": "Teams webhook"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "type",
+              "condition": "eq",
+              "keyValue": "setting"
+            },
+            {
+              "keyName": "name",
+              "condition": "eq",
+              "keyValue": "lastRun"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "type": "setting",
+            "name": "lastRun",
+            "description": "={{ $('Set Fields').first().json.nowUtc }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "type",
+              "displayName": "type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        200
+      ],
+      "id": "a1000000-0000-4000-8000-000000000003",
+      "name": "Save last run"
+    },
+    {
+      "parameters": {
+        "content": "## EUVD CVE – Dagelijkse check (EUVD Dashboard)\n\nVariant van *EUVD CVE Interne IT*. Leest de watchlist uit de data table **EUVD Dashboard** en raakt *EUVD CVE* niet aan.\n\n**Flow**\n1. **Schedule Trigger**: dagelijks om 07:00.\n2. **Get technologies**: alle rijen met `type = tech` (kolommen `vendor` en `products`, beheerd via de webapp).\n3. **Get last run**: rij `type = setting`, `name = lastRun`. `description` bevat het tijdstip van de vorige run. Bestaat de rij nog niet, dan wordt de laatste 24 uur gescand.\n4. **Set Fields**: CVSS 7–10, vanaf datum van de vorige run tot vandaag.\n5. **Get EUVD CVEs** + **Split Out**: haalt de CVE's op (100 per pagina, max. 20 pagina's).\n6. **Filter vendors**: matcht tegen de watchlist (hele woorden, hoofdletter-ongevoelig). Zonder technologieën wordt er niets gematcht.\n7. **Teams webhook**: Adaptive Card naar Power Automate (testwebhook, later vervangen).\n8. **Save last run**: upsert van `lastRun` (maakt de rij aan bij de eerste run).\n\n**Watchlist-regels**: vendor gevuld = alle producten; products gevuld = dat product bij elke vendor; beide = alleen die producten van die vendor. Meerdere waarden met komma.\n\n**Opnieuw scannen**: pas `description` van de rij `lastRun` aan naar een eerdere ISO-datum.",
+        "height": 640,
+        "width": 620
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        380
+      ],
+      "id": "a1000000-0000-4000-8000-000000000004",
+      "name": "Sticky Note"
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get technologies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get technologies": {
+      "main": [
+        [
+          {
+            "node": "Get last run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get last run": {
+      "main": [
+        [
+          {
+            "node": "Set Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Fields": {
+      "main": [
+        [
+          {
+            "node": "Get EUVD CVEs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get EUVD CVEs": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Filter vendors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter vendors": {
+      "main": [
+        [
+          {
+            "node": "Teams webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Teams webhook": {
+      "main": [
+        [
+          {
+            "node": "Save last run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}
