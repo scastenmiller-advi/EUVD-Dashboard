@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+// Zet op true om het tabblad "Applicaties" (/board) weer te tonen.
+const SHOW_BOARD = false;
+
 export default function AppHeader({ email, active }: { email: string; active: "board" | "watchlist" }) {
   const router = useRouter();
 
@@ -18,7 +21,7 @@ export default function AppHeader({ email, active }: { email: string; active: "b
         <div>
           <h1>EUVD Watchlist</h1>
           <p className="muted" style={{ margin: 0 }}>
-            Eigen applicaties, hun stacks en de technologieën die dagelijks op kwetsbaarheden (CVSS 7-10) worden gecontroleerd.
+            De leveranciers en producten die dagelijks op kwetsbaarheden (CVSS 7-10) worden gecontroleerd.
           </p>
         </div>
         <div className="who">
@@ -28,10 +31,12 @@ export default function AppHeader({ email, active }: { email: string; active: "b
         </div>
       </header>
 
-      <nav className="tabs" aria-label="Weergave">
-        <Link href="/" className={active === "board" ? "active" : ""}>Applicaties</Link>
-        <Link href="/watchlist" className={active === "watchlist" ? "active" : ""}>Watchlist</Link>
-      </nav>
+      {SHOW_BOARD && (
+        <nav className="tabs" aria-label="Weergave">
+          <Link href="/board" className={active === "board" ? "active" : ""}>Applicaties</Link>
+          <Link href="/watchlist" className={active === "watchlist" ? "active" : ""}>Watchlist</Link>
+        </nav>
+      )}
     </>
   );
 }

@@ -1,16 +1,6 @@
 import { redirect } from "next/navigation";
-import { getSession } from "@/lib/session";
-import Board from "./board";
 
-export const dynamic = "force-dynamic";
-
-export default async function Home() {
-  const session = await getSession();
-  if (!session) redirect("/login");
-
-  return (
-    <main className="container wide">
-      <Board email={session.email} />
-    </main>
-  );
+// De watchlist is de standaardweergave; het applicatieboard staat tijdelijk op /board (verborgen).
+export default function Home() {
+  redirect("/watchlist");
 }
