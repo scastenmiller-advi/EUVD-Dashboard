@@ -111,8 +111,8 @@ export default function VendorManager({ email }: { email: string }) {
             <input id="products" maxLength={500} value={products} onChange={(e) => setProducts(e.target.value)} placeholder="bijv. Acrobat, Photoshop" />
           </div>
           <div>
-            <label htmlFor="stack">Stack (optioneel)</label>
-            <input id="stack" maxLength={100} value={stack} onChange={(e) => setStack(e.target.value)} placeholder="bijv. Microsoft 365" />
+            <label htmlFor="stack">Applicatie (optioneel)</label>
+            <input id="stack" maxLength={100} value={stack} onChange={(e) => setStack(e.target.value)} placeholder="bijv. Pico" />
           </div>
           <button className="primary" disabled={busy || !(vendor.trim() || products.trim())}>Toevoegen</button>
         </form>
@@ -122,7 +122,7 @@ export default function VendorManager({ email }: { email: string }) {
         <h2>Watchlist {items && `(${items.length})`}</h2>
         <table>
           <thead>
-            <tr><th>Vendor</th><th>Producten</th><th>Stack</th><th /></tr>
+            <tr><th>Vendor</th><th>Producten</th><th>Applicatie</th><th /></tr>
           </thead>
           <tbody>
             {items === null && <tr><td className="empty" colSpan={4}>Laden...</td></tr>}
@@ -132,7 +132,7 @@ export default function VendorManager({ email }: { email: string }) {
                 <tr key={v.id}>
                   <td><input aria-label="Vendor" maxLength={200} value={editVendor} onChange={(e) => setEditVendor(e.target.value)} /></td>
                   <td><input aria-label="Producten" maxLength={500} value={editProducts} onChange={(e) => setEditProducts(e.target.value)} /></td>
-                  <td><input aria-label="Stack" maxLength={100} value={editStack} onChange={(e) => setEditStack(e.target.value)} /></td>
+                  <td><input aria-label="Applicatie" maxLength={100} value={editStack} onChange={(e) => setEditStack(e.target.value)} /></td>
                   <td className="actions">
                     <button className="primary" disabled={busy || !(editVendor.trim() || editProducts.trim())} onClick={() => save(v.id)}>Opslaan</button>
                     <button disabled={busy} onClick={() => setEditId(null)}>Annuleren</button>
