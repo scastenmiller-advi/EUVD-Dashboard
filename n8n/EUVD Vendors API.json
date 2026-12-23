@@ -36,7 +36,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const b = $input.first().json.body ?? {};\nconst clean = s => String(s ?? '').replace(/[\\u0000-\\u001f\\u007f]/g, ' ').replace(/\\s+/g, ' ').trim();\nconst action = String(b.action ?? '');\nconst vendor = clean(b.vendor);\nconst products = clean(b.products);\nconst id = Number(b.id);\nconst sid = Number(b.stackId);\nconst stackId = Number.isInteger(sid) && sid >= 0 ? sid : 0;   // 0 = no stack\n\nlet ok = ['list', 'create', 'update', 'delete'].includes(action);\nif (ok && (action === 'create' || action === 'update')) {\n  ok = Boolean(vendor || products) && vendor.length <= 200 && products.length <= 500;\n}\nif (ok && (action === 'update' || action === 'delete')) {\n  ok = Number.isInteger(id) && id >= 1;\n}\nreturn [{ json: { action: ok ? action : 'invalid', id, vendor, products, stackId } }];"
+        "jsCode": "const b = $input.first().json.body ?? {};\nconst clean = s => String(s ?? '').replace(/[\\u0000-\\u001f\\u007f]/g, ' ').replace(/\\s+/g, ' ').trim();\nconst action = String(b.action ?? '');\nconst vendor = clean(b.vendor);\nconst products = clean(b.products);\nconst stack = clean(b.stack).slice(0, 100);   // free text label\nconst id = Number(b.id);\nconst sid = Number(b.stackId);\nconst stackId = Number.isInteger(sid) && sid >= 0 ? sid : 0;   // 0 = no stack\n\nlet ok = ['list', 'create', 'update', 'delete'].includes(action);\nif (ok && (action === 'create' || action === 'update')) {\n  ok = Boolean(vendor || products) && vendor.length <= 200 && products.length <= 500;\n}\nif (ok && (action === 'update' || action === 'delete')) {\n  ok = Number.isInteger(id) && id >= 1;\n}\nreturn [{ json: { action: ok ? action : 'invalid', id, vendor, products, stack, stackId } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -208,7 +208,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const items = $input.all()\n  .map(i => i.json)\n  .filter(r => r.id && (r.vendor || r.products))\n  .map(r => ({ id: Number(r.id), vendor: r.vendor ?? '', products: r.products ?? '', stackId: Number(r.stackId) || 0 }))\n  .sort((a, b) => a.vendor.toLowerCase().localeCompare(b.vendor.toLowerCase())\n               || a.products.toLowerCase().localeCompare(b.products.toLowerCase()));\nreturn [{ json: { ok: true, items } }];"
+        "jsCode": "const items = $input.all()\n  .map(i => i.json)\n  .filter(r => r.id && (r.vendor || r.products))\n  .map(r => ({ id: Number(r.id), vendor: r.vendor ?? '', products: r.products ?? '', stack: r.name ?? '', stackId: Number(r.stackId) || 0 }))\n  .sort((a, b) => a.vendor.toLowerCase().localeCompare(b.vendor.toLowerCase())\n               || a.products.toLowerCase().localeCompare(b.products.toLowerCase()));\nreturn [{ json: { ok: true, items } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -248,13 +248,24 @@
             "type": "tech",
             "vendor": "={{ $json.vendor }}",
             "products": "={{ $json.products }}",
-            "stackId": "={{ $json.stackId }}"
+            "stackId": "={{ $json.stackId }}",
+            "name": "={{ $json.stack }}"
           },
           "matchingColumns": [],
           "schema": [
             {
               "id": "type",
               "displayName": "type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
               "required": false,
               "defaultMatch": false,
               "display": true,
@@ -336,13 +347,24 @@
           "value": {
             "vendor": "={{ $json.vendor }}",
             "products": "={{ $json.products }}",
-            "stackId": "={{ $json.stackId }}"
+            "stackId": "={{ $json.stackId }}",
+            "name": "={{ $json.stack }}"
           },
           "matchingColumns": [],
           "schema": [
             {
               "id": "vendor",
               "displayName": "vendor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
               "required": false,
               "defaultMatch": false,
               "display": true,

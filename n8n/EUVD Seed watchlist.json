@@ -1,0 +1,157 @@
+{
+  "name": "EUVD Seed watchlist (eenmalig)",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "b2000000-0000-4000-8000-000000000001",
+      "name": "Manual Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "const techs = [{\"name\":\"Netwerk\",\"vendor\":\"Ubiquiti\",\"products\":\"UniFi\"},{\"name\":\"HaloPSA\",\"vendor\":\"\",\"products\":\"HaloPSA\"},{\"name\":\"NinjaOne\",\"vendor\":\"NinjaOne, NinjaRMM\",\"products\":\"\"},{\"name\":\"IT Glue\",\"vendor\":\"\",\"products\":\"IT Glue, ITGlue\"},{\"name\":\"Microsoft 365\",\"vendor\":\"Microsoft\",\"products\":\"Microsoft 365, Office 365, Exchange, Teams, SharePoint, Outlook, OneDrive\"},{\"name\":\"n8n productie\",\"vendor\":\"n8n\",\"products\":\"\"},{\"name\":\"n8n productie\",\"vendor\":\"Debian\",\"products\":\"\"},{\"name\":\"n8n productie\",\"vendor\":\"\",\"products\":\"nginx\"},{\"name\":\"Pico\",\"vendor\":\"Microsoft\",\"products\":\".NET, ASP.NET Core, Entity Framework Core, Microsoft.Identity.Web, Azure SQL, Azure Key Vault, Azure Blob Storage, Azure App Service, Application Insights\"},{\"name\":\"Pico\",\"vendor\":\"\",\"products\":\"HtmlSanitizer\"},{\"name\":\"Azure DevOps (Git)\",\"vendor\":\"Microsoft\",\"products\":\"Azure DevOps\"},{\"name\":\"Azure DevOps (Git)\",\"vendor\":\"\",\"products\":\"Git\"}];\nreturn techs.map(t => ({ json: t }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        200
+      ],
+      "id": "b2000000-0000-4000-8000-000000000002",
+      "name": "Technologies"
+    },
+    {
+      "parameters": {
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "yv6eGu4XuA4AaxvJ",
+          "mode": "id",
+          "cachedResultName": "EUVD Dashboard"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "type": "tech",
+            "name": "={{ $json.name }}",
+            "vendor": "={{ $json.vendor }}",
+            "products": "={{ $json.products }}",
+            "stackId": 0
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "type",
+              "displayName": "type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "vendor",
+              "displayName": "vendor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "products",
+              "displayName": "products",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "stackId",
+              "displayName": "stackId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        200
+      ],
+      "id": "b2000000-0000-4000-8000-000000000005",
+      "name": "Create technology"
+    },
+    {
+      "parameters": {
+        "content": "## Eenmalig: watchlist vullen\n\nKlik op **Execute workflow**. Maakt in *EUVD Dashboard* de technologieën aan (`type = tech`). Het veld `name` bevat de stack (vrije tekst).\n\n**Maar één keer uitvoeren**, anders ontstaan dubbele rijen. Daarna mag deze workflow verwijderd worden.",
+        "height": 260,
+        "width": 420
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        360
+      ],
+      "id": "b2000000-0000-4000-8000-000000000006",
+      "name": "Sticky Note"
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Technologies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Technologies": {
+      "main": [
+        [
+          {
+            "node": "Create technology",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

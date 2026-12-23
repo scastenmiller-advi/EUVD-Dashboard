@@ -8,6 +8,7 @@ const vendorInput = z
   .object({
     vendor: z.string().trim().max(200).default(""),
     products: z.string().trim().max(500).default(""),
+    stack: z.string().trim().max(100).default(""), // vrije tekst
     stackId: z.coerce.number().int().min(0).default(0), // 0 = geen stack
   })
   .refine((v) => v.vendor || v.products, { message: "Vul een vendor of product in." });

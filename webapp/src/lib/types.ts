@@ -19,4 +19,4 @@ export type App = {
 };
 
 /** Een rij uit de watchlist. stackId 0 = geen stack. */
-export type Vendor = { id: number; vendor: string; products: string; stackId: number };
+export type Vendor = { id: number; vendor: string; products: string; stack: string; stackId: number };

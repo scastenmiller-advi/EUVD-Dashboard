@@ -3,31 +3,29 @@
 import { useCallback, useEffect, useState } from "react";
 import AppHeader from "./app-header";
 import { useApi } from "@/lib/use-api";
-import type { Stack, Vendor } from "@/lib/types";
+import type { Vendor } from "@/lib/types";
 
 export default function VendorManager({ email }: { email: string }) {
   const api = useApi();
   const [items, setItems] = useState<Vendor[] | null>(null);
-  const [stacks, setStacks] = useState<Stack[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const [vendor, setVendor] = useState("");
   const [products, setProducts] = useState("");
-  const [stackId, setStackId] = useState(0);
+  const [stack, setStack] = useState("");
 
   const [editId, setEditId] = useState<number | null>(null);
   const [editVendor, setEditVendor] = useState("");
   const [editProducts, setEditProducts] = useState("");
-  const [editStackId, setEditStackId] = useState(0);
+  const [editStack, setEditStack] = useState("");
+  const [editStackId, setEditStackId] = useState(0); // behouden voor het (verborgen) board
 
-  const stackName = (id: number) => stacks.find((s) => s.id === id)?.name;
 
   const load = useCallback(async () => {
     try {
-      const [vendors, board] = await Promise.all([api("/api/vendors"), api("/api/board")]);
+      const vendors = await api("/api/vendors");
       setItems(vendors.items ?? []);
-      setStacks(board.stacks ?? []);
       setError(null);
     } catch (e) {
       setError((e as Error).message);
@@ -54,18 +52,18 @@ export default function VendorManager({ email }: { email: string }) {
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
-    const ok = await run(() => api("/api/vendors", { method: "POST", body: JSON.stringify({ vendor, products, stackId }) }));
+    const ok = await run(() => api("/api/vendors", { method: "POST", body: JSON.stringify({ vendor, products, stack }) }));
     if (ok) { setVendor(""); setProducts(""); }
   }
 
   function startEdit(v: Vendor) {
-    setEditId(v.id); setEditVendor(v.vendor); setEditProducts(v.products); setEditStackId(v.stackId);
+    setEditId(v.id); setEditVendor(v.vendor); setEditProducts(v.products); setEditStack(v.stack); setEditStackId(v.stackId);
   }
 
   async function save(id: number) {
     const ok = await run(() => api(`/api/vendors/${id}`, {
       method: "PUT",
-      body: JSON.stringify({ vendor: editVendor, products: editProducts, stackId: editStackId }),
+      body: JSON.stringify({ vendor: editVendor, products: editProducts, stack: editStack, stackId: editStackId }),
     }));
     if (ok) setEditId(null);
   }
@@ -76,12 +74,6 @@ export default function VendorManager({ email }: { email: string }) {
     await run(() => api(`/api/vendors/${v.id}`, { method: "DELETE" }));
   }
 
-  const stackSelect = (value: number, onChange: (n: number) => void, id: string) => (
-    <select id={id} aria-label="Stack" value={value} onChange={(e) => onChange(Number(e.target.value))}>
-      <option value={0}>(geen stack)</option>
-      {stacks.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-    </select>
-  );
 
   return (
     <>
@@ -119,8 +111,8 @@ export default function VendorManager({ email }: { email: string }) {
             <input id="products" maxLength={500} value={products} onChange={(e) => setProducts(e.target.value)} placeholder="bijv. Acrobat, Photoshop" />
           </div>
           <div>
-            <label htmlFor="stack">Stack</label>
-            {stackSelect(stackId, setStackId, "stack")}
+            <label htmlFor="stack">Stack (optioneel)</label>
+            <input id="stack" maxLength={100} value={stack} onChange={(e) => setStack(e.target.value)} placeholder="bijv. Microsoft 365" />
           </div>
           <button className="primary" disabled={busy || !(vendor.trim() || products.trim())}>Toevoegen</button>
         </form>
@@ -140,7 +132,7 @@ export default function VendorManager({ email }: { email: string }) {
                 <tr key={v.id}>
                   <td><input aria-label="Vendor" maxLength={200} value={editVendor} onChange={(e) => setEditVendor(e.target.value)} /></td>
                   <td><input aria-label="Producten" maxLength={500} value={editProducts} onChange={(e) => setEditProducts(e.target.value)} /></td>
-                  <td>{stackSelect(editStackId, setEditStackId, `stack-${v.id}`)}</td>
+                  <td><input aria-label="Stack" maxLength={100} value={editStack} onChange={(e) => setEditStack(e.target.value)} /></td>
                   <td className="actions">
                     <button className="primary" disabled={busy || !(editVendor.trim() || editProducts.trim())} onClick={() => save(v.id)}>Opslaan</button>
                     <button disabled={busy} onClick={() => setEditId(null)}>Annuleren</button>
@@ -150,7 +142,7 @@ export default function VendorManager({ email }: { email: string }) {
                 <tr key={v.id}>
                   <td>{v.vendor || <span className="muted">(alle vendors)</span>}</td>
                   <td>{v.products || <span className="muted">(alle producten)</span>}</td>
-                  <td>{stackName(v.stackId) ?? <span className="muted">-</span>}</td>
+                  <td>{v.stack || <span className="muted">-</span>}</td>
                   <td className="actions">
                     <button disabled={busy} onClick={() => startEdit(v)}>Wijzigen</button>
                     <button className="danger" disabled={busy} onClick={() => remove(v)}>Verwijderen</button>

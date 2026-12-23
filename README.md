@@ -19,13 +19,13 @@ Alle gegevens van de webapp staan in één Data Table. De kolom `type` bepaalt w
 | `code` (inlogcode, tijdelijk) | `email`, `codeHash`, `expiresAt`, `issuedAt`, `attempts` |
 | `stack` | `name`, `description` |
 | `app` (eigen applicatie) | `name`, `description`, `owner`, `status`, `stackId` |
-| `tech` (technologie) | `vendor`, `products`, `stackId` |
+| `tech` (technologie) | `vendor`, `products`, `name` (stack als vrije tekst in de watchlist), `stackId` (alleen voor het verborgen board) |
 
 Kolomtypen: `stackId`, `expiresAt`, `issuedAt` en `attempts` zijn **number**, alle andere kolommen **string**. `stackId` 0 betekent: geen stack.
 
 ## Schermen
-- **Applicaties** (standaard): een board met een kolom per stack. Per stack zie je de applicaties (naam, status, eigenaar, omschrijving) en de technologieën. Een stack met applicaties of technologieën kan niet verwijderd worden.
-- **Watchlist**: de lijst met alle technologieën, met een kolom Stack.
+- **Watchlist** (standaard): technologieën met een vrij tekstveld Stack.
+- **Applicaties** (verborgen op `/board`, zet `SHOW_BOARD` in `app-header.tsx` op `true`): een board met een kolom per stack. Per stack zie je de applicaties (naam, status, eigenaar, omschrijving) en de technologieën. Een stack met applicaties of technologieën kan niet verwijderd worden.
 
 ## Hoe de login werkt
 1. Collega vult e-mailadres in. De app roept `euvd-auth` aan (`action: request`).
